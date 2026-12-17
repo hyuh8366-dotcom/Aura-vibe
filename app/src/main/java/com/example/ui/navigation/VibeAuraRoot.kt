@@ -32,17 +32,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,17 +48,16 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +66,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +78,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.data.model.DownloadStatus
 import com.example.data.model.TrackEntity
-import com.example.ui.auth.GoogleSignInButton
+import com.example.ui.auth.AccountSignInScreen
 import com.example.ui.components.AddTrackToAlbumSheet
 import com.example.ui.components.AddTracksToAlbumPickerSheet
 import com.example.ui.components.CreateAlbumDialog
@@ -98,14 +93,13 @@ import com.example.ui.screens.SearchScreen
 import com.example.ui.theme.SpicetifyThemePreset
 import com.example.ui.theme.SpotifyBlack
 import com.example.ui.theme.SpotifyCard
-import com.example.ui.theme.SpotifyCardElevated
 import com.example.ui.theme.SpotifyDeepBlack
 import com.example.ui.theme.SpotifyGray
 import com.example.ui.theme.SpotifyWhite
 import com.example.ui.theme.VibeAuraTheme
-import com.example.ui.viewmodel.CloudSyncUiState
 import com.example.ui.viewmodel.LibraryFilter
 import com.example.ui.viewmodel.VibeAuraViewModel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -116,6 +110,9 @@ object SearchRoute
 
 @Serializable
 object LibraryRoute
+
+@Serializable
+object AccountRoute
 
 @Serializable
 data class AlbumDetailRoute(val albumId: Long)
@@ -129,6 +126,7 @@ fun VibeAuraRoot(
     onSwitchToGuest: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -155,12 +153,20 @@ fun VibeAuraRoot(
     var showUrlDialog by remember { mutableStateOf(false) }
     var showCreateAlbumDialog by remember { mutableStateOf(false) }
     var showThemePickerSheet by remember { mutableStateOf(false) }
-    var showAccountSheet by remember { mutableStateOf(false) }
-    var accountErrorText by remember { mutableStateOf<String?>(null) }
     var pendingTrackForNewAlbum by remember { mutableStateOf<TrackEntity?>(null) }
     var trackForAlbumSheet by remember { mutableStateOf<TrackEntity?>(null) }
     var albumIdForBatchAdd by remember { mutableStateOf<Long?>(null) }
     var pickedAlbumCoverUri by remember { mutableStateOf<Uri?>(null) }
+
+    val openAccountPage: () -> Unit = {
+        navController.navigate(AccountRoute) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -270,6 +276,7 @@ fun VibeAuraRoot(
                             val searchSelected = currentDestination?.hasRoute<SearchRoute>() == true
                             val librarySelected = currentDestination?.hasRoute<LibraryRoute>() == true ||
                                 currentDestination?.hasRoute<AlbumDetailRoute>() == true
+                            val accountSelected = currentDestination?.hasRoute<AccountRoute>() == true
 
                             NavigationBarItem(
                                 selected = homeSelected,
@@ -354,6 +361,26 @@ fun VibeAuraRoot(
                                 ),
                                 modifier = Modifier.testTag("nav_library")
                             )
+
+                            NavigationBarItem(
+                                selected = accountSelected,
+                                onClick = openAccountPage,
+                                icon = {
+                                    Icon(
+                                        imageVector = if (accountSelected) Icons.Rounded.AccountCircle else Icons.Outlined.AccountCircle,
+                                        contentDescription = "الحساب"
+                                    )
+                                },
+                                label = { Text("الحساب") },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = SpotifyWhite,
+                                    selectedTextColor = SpotifyWhite,
+                                    unselectedIconColor = SpotifyGray,
+                                    unselectedTextColor = SpotifyGray,
+                                    indicatorColor = Color.Transparent
+                                ),
+                                modifier = Modifier.testTag("nav_account")
+                            )
                         }
                     }
                 }
@@ -382,10 +409,7 @@ fun VibeAuraRoot(
                             bottomContentPadding = contentPad,
                             onSelectFilter = viewModel::setHomeFilter,
                             onRefreshSync = { viewModel.refreshLibrary(silent = false) },
-                            onOpenAccountSheet = {
-                                accountErrorText = null
-                                showAccountSheet = true
-                            },
+                            onOpenAccountSheet = openAccountPage,
                             onOpenThemePicker = { showThemePickerSheet = true },
                             onOpenImportSheet = { showImportSheet = true },
                             onOpenCreateAlbum = {
@@ -447,10 +471,7 @@ fun VibeAuraRoot(
                             playbackState = playbackState,
                             bottomContentPadding = contentPad,
                             userDisplayName = viewModel.userDisplayName,
-                            onOpenAccountSheet = {
-                                accountErrorText = null
-                                showAccountSheet = true
-                            },
+                            onOpenAccountSheet = openAccountPage,
                             onSelectFilter = viewModel::setLibraryFilter,
                             onToggleGridMode = viewModel::toggleLibraryGridMode,
                             onOpenImportSheet = { showImportSheet = true },
@@ -500,6 +521,46 @@ fun VibeAuraRoot(
                             }
                         )
                     }
+
+                    composable<AccountRoute> {
+                        AccountSignInScreen(
+                            isGuestMode = viewModel.isGuestMode,
+                            userDisplayName = viewModel.userDisplayName,
+                            userEmail = viewModel.userEmail,
+                            cloudSyncState = cloudSyncState,
+                            bottomContentPadding = contentPad,
+                            onGoogleSignInCompleted = {
+                                onGoogleSignInCompleted()
+                                navController.navigate(HomeRoute) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onContinueAsGuest = {
+                                onSwitchToGuest()
+                                navController.navigate(HomeRoute) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("تم تفعيل وضع الضيف — يمكنك الاستمتاع بالموسيقى محلياً")
+                                }
+                            },
+                            onSignOut = {
+                                onSignOut()
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("تم تسجيل الخروج — أنت الآن في وضع الضيف")
+                                }
+                            },
+                            onOpenThemePicker = { showThemePickerSheet = true }
+                        )
+                    }
                 }
             }
 
@@ -529,145 +590,6 @@ fun VibeAuraRoot(
                     onSelectEqPreset = viewModel::applyEqualizerPreset,
                     onSetEqBand = viewModel::setEqualizerBandLevel
                 )
-            }
-        }
-
-        if (showAccountSheet) {
-            ModalBottomSheet(
-                onDismissRequest = { showAccountSheet = false },
-                containerColor = SpotifyCard
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                        .padding(bottom = 28.dp)
-                        .testTag("account_sheet")
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                        ) {
-                            Icon(
-                                imageVector = if (viewModel.isGuestMode) {
-                                    Icons.Rounded.PersonOutline
-                                } else {
-                                    Icons.Rounded.AccountCircle
-                                },
-                                contentDescription = null,
-                                tint = SpotifyDeepBlack,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (viewModel.isGuestMode) {
-                                    "وضع الضيف (محلي)"
-                                } else {
-                                    viewModel.userDisplayName ?: "حساب Google"
-                                },
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = SpotifyWhite
-                            )
-                            Text(
-                                text = if (viewModel.isGuestMode) {
-                                    "سجّل الدخول لحفظ مفضلتك وألبوماتك في السحابة"
-                                } else {
-                                    viewModel.userEmail.orEmpty()
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = SpotifyGray
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = SpotifyCardElevated,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(14.dp)
-                        ) {
-                            val (statusIcon, statusText) = when (val s = cloudSyncState) {
-                                CloudSyncUiState.GuestLocalOnly -> Icons.Rounded.PersonOutline to "البيانات محفوظة على هذا الجهاز فقط (وضع الضيف)"
-                                CloudSyncUiState.Syncing -> Icons.Rounded.CloudSync to "جاري المزامنة مع السحابة..."
-                                is CloudSyncUiState.Synced -> Icons.Rounded.CloudDone to "تمت المزامنة: ${s.savedTracksCount} أغنية و ${s.cloudAlbumsCount} ألبوم محفوظ"
-                                is CloudSyncUiState.Error -> Icons.Rounded.CloudSync to "تنبيه المزامنة: ${s.message}"
-                            }
-                            Icon(
-                                imageVector = statusIcon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = SpotifyWhite
-                            )
-                        }
-                    }
-
-                    if (!accountErrorText.isNullOrBlank()) {
-                        Text(
-                            text = accountErrorText!!,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    if (viewModel.isGuestMode) {
-                        GoogleSignInButton(
-                            text = "تسجيل الدخول بحساب Google لحفظ البيانات",
-                            onAuthSuccess = {
-                                accountErrorText = null
-                                showAccountSheet = false
-                                onGoogleSignInCompleted()
-                            },
-                            onAuthError = { msg -> accountErrorText = msg }
-                        )
-                    } else {
-                        OutlinedButton(
-                            onClick = {
-                                showAccountSheet = false
-                                onSwitchToGuest()
-                            },
-                            shape = CircleShape,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Rounded.PersonOutline, contentDescription = null, tint = SpotifyWhite)
-                            Spacer(Modifier.width(8.dp))
-                            Text("التبديل إلى وضع الضيف", color = SpotifyWhite)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                showAccountSheet = false
-                                onSignOut()
-                            },
-                            shape = CircleShape,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
             }
         }
 

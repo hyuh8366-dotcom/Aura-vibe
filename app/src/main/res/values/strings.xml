@@ -5,6 +5,7 @@
     <string name="nav_home">الرئيسية</string>
     <string name="nav_search">بحث</string>
     <string name="nav_library">مكتبتك</string>
+    <string name="nav_account">الحساب</string>
 
     <!-- Home -->
     <string name="greeting_morning">صباح الخير</string>

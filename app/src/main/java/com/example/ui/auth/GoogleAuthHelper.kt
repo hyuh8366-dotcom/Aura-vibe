@@ -37,9 +37,12 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.example.ui.theme.SpotifyDeepBlack
-import com.example.ui.theme.SpotifyWhite
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -127,7 +130,7 @@ fun onGoogleSignInClicked(
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
-    onAuthCancelled: () -> Unit = {}
+    onAuthCancelled: (String) -> Unit = {}
 ) {
     val activity = context.findActivity() ?: run {
         onAuthError("تعذر فتح نافذة تسجيل الدخول من هذه الشاشة")
@@ -156,7 +159,26 @@ fun onGoogleSignInClicked(
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            onAuthCancelled(
+                "تم إغلاق نافذة Google أو تعذر عرض الحسابات على هذا الجهاز. تأكد من وجود حساب Google في إعدادات الهاتف، أو استخدم وضع الضيف بحرية."
+            )
+        } catch (e: NoCredentialException) {
+            Log.w("Auth", "No Google credentials found on device: ${e.message}", e)
+            onAuthError(
+                "لا يوجد حساب Google مسجّل على هذا الجهاز حالياً. أضف حساب Google في إعدادات الجهاز أو تابع في وضع الضيف."
+            )
+        } catch (e: GetCredentialUnsupportedException) {
+            Log.w("Auth", "Credential Manager unsupported: ${e.message}", e)
+            onAuthError("خدمة تسجيل الدخول بحساب Google غير مدعومة على هذا النظام — يمكنك المتابعة بوضع الضيف.")
+        } catch (e: GetCredentialProviderConfigurationException) {
+            Log.e("Auth", "Credential provider configuration error: ${e.message}", e)
+            onAuthError("تعذر تهيئة مزود Google على هذا الجهاز — يمكنك المتابعة بوضع الضيف.")
+        } catch (e: GetCredentialException) {
+            Log.e("Auth", "Credential Manager error: ${e.type} - ${e.message}", e)
+            onAuthError(
+                e.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: "تعذر إكمال تسجيل الدخول بحساب Google (${e.type})"
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -190,6 +212,7 @@ fun GoogleSignInButton(
     text: String = "تسجيل الدخول بحساب Google",
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
+    onAuthCancelled: (String) -> Unit = onAuthError,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -212,7 +235,10 @@ fun GoogleSignInButton(
                     onAuthError(msg)
                 },
                 scope = scope,
-                onAuthCancelled = { isLoading = false }
+                onAuthCancelled = { reason ->
+                    isLoading = false
+                    onAuthCancelled(reason)
+                }
             )
         },
         enabled = !isLoading,
