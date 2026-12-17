@@ -1,0 +1,72 @@
+<resources>
+    <string name="app_name">Vibe Aura</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_search">بحث</string>
+    <string name="nav_library">مكتبتك</string>
+
+    <!-- Home -->
+    <string name="greeting_morning">صباح الخير</string>
+    <string name="greeting_afternoon">طاب يومك</string>
+    <string name="greeting_evening">مساء الخير</string>
+    <string name="free_badge">مجاني 100%</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_music">موسيقى</string>
+    <string name="filter_phone">أغاني الهاتف</string>
+    <string name="filter_offline">بدون إنترنت</string>
+    <string name="filter_albums">الألبومات</string>
+    <string name="filter_liked">المفضلة</string>
+
+    <string name="section_quick_access">الوصول السريع</string>
+    <string name="section_albums">ألبوماتك المخصصة</string>
+    <string name="section_all_songs">جميع الأغاني</string>
+    <string name="section_phone_songs">أغاني الهاتف المضافة</string>
+    <string name="section_recently_played">تم تشغيله مؤخراً</string>
+    <string name="section_browse_categories">تصفح الكل</string>
+
+    <!-- Actions & Imports -->
+    <string name="action_import_music">إضافة أغاني</string>
+    <string name="action_import_files">اختيار أغاني من الهاتف</string>
+    <string name="action_import_folder">استيراد مجلد أغاني كامل</string>
+    <string name="action_add_url">إضافة رابط أغنية مباشر</string>
+    <string name="action_create_album">إنشاء ألبوم جديد</string>
+    <string name="action_add_to_album">إضافة إلى ألبوم</string>
+    <string name="action_download">تنزيل بدون نت</string>
+    <string name="action_download_album">تنزيل الألبوم بدون نت</string>
+    <string name="action_remove_download">إزالة التنزيل</string>
+    <string name="action_play_all">تشغيل الكل</string>
+    <string name="action_shuffle">خلط</string>
+    <string name="action_add_to_queue">إضافة لقائمة الانتظار</string>
+    <string name="action_delete_track">حذف من المكتبة</string>
+    <string name="action_delete_album">حذف الألبوم</string>
+    <string name="action_remove_from_album">إزالة من الألبوم</string>
+
+    <!-- Statuses & Labels -->
+    <string name="liked_songs_title">الأغاني التي أعجبتك</string>
+    <string name="offline_downloads_title">التنزيلات بدون نت</string>
+    <string name="status_downloaded">متاح بدون نت</string>
+    <string name="status_downloading">جاري التنزيل…</string>
+    <string name="status_not_downloaded">غير منزّل</string>
+    <string name="search_hint">ماذا تريد أن تستمع إليه؟</string>
+    <string name="album_create_title">ألبوم جديد</string>
+    <string name="album_name_hint">اسم الألبوم (مثال: أغاني السفر)</string>
+    <string name="album_desc_hint">وصف مختصر (اختياري)</string>
+    <string name="album_pick_cover">اختر غلافاً للألبوم</string>
+    <string name="url_dialog_title">إضافة أغنية عبر رابط</string>
+    <string name="url_title_hint">اسم الأغنية</string>
+    <string name="url_artist_hint">اسم الفنان</string>
+    <string name="url_link_hint">رابط الصوت المباشر (MP3 / M4A / OGG)</string>
+    <string name="btn_save">حفظ</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_add">إضافة</string>
+    <string name="queue_title">قائمة الانتظار</string>
+    <string name="sleep_timer_title">مؤقت النوم</string>
+    <string name="playback_speed_title">سرعة التشغيل</string>
+
+    <!-- Empty states -->
+    <string name="empty_songs_title">مكتبتك جاهزة لأغانيك</string>
+    <string name="empty_songs_subtitle">أضف أغاني من هاتفك أو نزّل أي أغنية للاستماع بدون إنترنت</string>
+    <string name="empty_album_subtitle">هذا الألبوم فارغ حالياً. أضف أي أغنية إليه وقم بتنزيله للاستماع بدون نت.</string>
+    <string name="empty_offline_subtitle">اضغط على زر التنزيل بجانب أي أغنية أو داخل أي ألبوم للاستماع بدون إنترنت.</string>
+</resources>

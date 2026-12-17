@@ -1,0 +1,194 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 100 &&
+             data.themePreset is string &&
+             data.themePreset in [
+               'SPOTIFY_GREEN',
+               'SPICETIFY_VIOLET',
+               'CYBER_CYAN',
+               'CRIMSON_PULSE',
+               'GOLD_AURA'
+             ];
+    }
+
+    function isValidSavedTrack(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 200 &&
+             data.artist is string &&
+             data.artist.size() >= 1 &&
+             data.artist.size() <= 150 &&
+             data.genre is string &&
+             data.genre.size() >= 1 &&
+             data.genre.size() <= 80 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.durationMs <= 86400000 &&
+             data.sourceType is string &&
+             data.sourceType in [
+               'PHONE_LOCAL',
+               'DIRECT_URL',
+               'ONLINE_AUDIUS',
+               'ONLINE_CATALOG'
+             ] &&
+             data.sourceUri is string &&
+             data.sourceUri.size() >= 1 &&
+             data.sourceUri.size() <= 1000 &&
+             (!('externalId' in data) || (data.externalId is string && data.externalId.size() <= 200)) &&
+             (!('artworkUri' in data) || (data.artworkUri is string && data.artworkUri.size() <= 1000)) &&
+             data.defaultCoverKey is string &&
+             data.defaultCoverKey.size() >= 1 &&
+             data.defaultCoverKey.size() <= 40 &&
+             data.accentHex is int &&
+             data.liked is bool;
+    }
+
+    function isValidAlbum(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             data.description is string &&
+             data.description.size() <= 300 &&
+             (!('coverUri' in data) || (data.coverUri is string && data.coverUri.size() <= 1000)) &&
+             data.defaultCoverKey is string &&
+             data.defaultCoverKey.size() >= 1 &&
+             data.defaultCoverKey.size() <= 40 &&
+             data.accentHex is int &&
+             (!('externalPlaylistId' in data) || (data.externalPlaylistId is string && data.externalPlaylistId.size() <= 200)) &&
+             data.trackKeys is list &&
+             data.trackKeys.size() <= 200 &&
+             (data.trackKeys.size() == 0 || data.trackKeys[0] is string);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'themePreset', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'themePreset', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'themePreset', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      match /saved_tracks/{trackKey} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(trackKey) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(trackKey) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'artist', 'genre', 'durationMs', 'sourceType', 'sourceUri', 'defaultCoverKey', 'accentHex', 'liked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'artist', 'genre', 'durationMs', 'sourceType', 'sourceUri', 'externalId', 'artworkUri', 'defaultCoverKey', 'accentHex', 'liked', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidSavedTrack(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(trackKey) &&
+                         isOwner(userId) &&
+                         isValidSavedTrack(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'artist', 'genre', 'durationMs', 'sourceType',
+                           'sourceUri', 'externalId', 'artworkUri', 'defaultCoverKey',
+                           'accentHex', 'liked', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(trackKey) && isOwner(userId);
+      }
+
+      match /albums/{albumKey} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(albumKey) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(albumKey) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'description', 'defaultCoverKey', 'accentHex', 'trackKeys', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'description', 'coverUri', 'defaultCoverKey', 'accentHex', 'externalPlaylistId', 'trackKeys', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidAlbum(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(albumKey) &&
+                         isOwner(userId) &&
+                         isValidAlbum(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'description', 'coverUri', 'defaultCoverKey',
+                           'accentHex', 'externalPlaylistId', 'trackKeys', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(albumKey) && isOwner(userId);
+      }
+    }
+  }
+}

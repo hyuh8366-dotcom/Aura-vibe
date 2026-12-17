@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account preferences and Spicetify theme configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in the profile sheet."
+        },
+        "themePreset": {
+          "type": "string",
+          "enum": [
+            "SPOTIFY_GREEN",
+            "SPICETIFY_VIOLET",
+            "CYBER_CYAN",
+            "CRIMSON_PULSE",
+            "GOLD_AURA"
+          ],
+          "description": "Selected Spicetify accent theme preset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "themePreset",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedTrack": {
+      "title": "SavedTrack",
+      "description": "User-saved or liked music track metadata synchronized to the cloud.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Track title."
+        },
+        "artist": {
+          "type": "string",
+          "description": "Artist name."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Genre or mood label."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Duration in milliseconds."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "PHONE_LOCAL",
+            "DIRECT_URL",
+            "ONLINE_AUDIUS",
+            "ONLINE_CATALOG"
+          ],
+          "description": "Origin of the audio track."
+        },
+        "sourceUri": {
+          "type": "string",
+          "description": "Streaming URL or source identifier."
+        },
+        "externalId": {
+          "type": "string",
+          "description": "Optional external provider track ID."
+        },
+        "artworkUri": {
+          "type": "string",
+          "description": "Optional remote artwork URL."
+        },
+        "defaultCoverKey": {
+          "type": "string",
+          "description": "Fallback bundled artwork key."
+        },
+        "accentHex": {
+          "type": "integer",
+          "description": "ARGB accent color long."
+        },
+        "liked": {
+          "type": "boolean",
+          "description": "Whether the user liked this track."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "artist",
+        "genre",
+        "durationMs",
+        "sourceType",
+        "sourceUri",
+        "defaultCoverKey",
+        "accentHex",
+        "liked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudAlbum": {
+      "title": "CloudAlbum",
+      "description": "Custom user album synced to Firestore with ordered track keys.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Album title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Album description."
+        },
+        "coverUri": {
+          "type": "string",
+          "description": "Optional cover image URI."
+        },
+        "defaultCoverKey": {
+          "type": "string",
+          "description": "Bundled cover preset key."
+        },
+        "accentHex": {
+          "type": "integer",
+          "description": "ARGB accent color long."
+        },
+        "externalPlaylistId": {
+          "type": "string",
+          "description": "Optional external playlist identifier."
+        },
+        "trackKeys": {
+          "type": "array",
+          "description": "Bounded list of sanitized saved track keys belonging to this album."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "defaultCoverKey",
+        "accentHex",
+        "trackKeys",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-scoped user profile and Spicetify theme settings."
+    },
+    "/users/{userId}/saved_tracks/{trackKey}": {
+      "schema": {
+        "$ref": "#/entities/SavedTrack"
+      },
+      "description": "Owner-scoped liked and saved tracks."
+    },
+    "/users/{userId}/albums/{albumKey}": {
+      "schema": {
+        "$ref": "#/entities/CloudAlbum"
+      },
+      "description": "Owner-scoped custom albums and track references."
+    }
+  }
+}

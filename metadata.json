@@ -1,0 +1,6 @@
+{
+  "name": "Vibe Aura",
+  "description": "تطبيق موسيقى مجاني بالكامل مستوحى من Spotify مع استيراد أغاني الهاتف وإنشاء الألبومات وتنزيل الأغاني والألبومات للاستماع بدون إنترنت.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
